@@ -2,6 +2,9 @@ name: Moodle Plugin CI
 
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
 concurrency:
   group: moodle-plugin-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -42,12 +45,13 @@ jobs:
 
     steps:
     - name: Check out repository code
-      uses: actions/checkout@v4
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         path: plugin
+        persist-credentials: false
 
     - name: Setup PHP ${{ matrix.config.php }}
-      uses: shivammathur/setup-php@v2
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
       with:
         php-version: ${{ matrix.config.php }}
         ini-values: max_input_vars=5000
@@ -81,7 +85,7 @@ jobs:
       run: moodle-plugin-ci phpmd
 
     - name: Validate Moodle plugin
-      uses: EduardoKrausME/moodle-plugin-validate@master
+      uses: EduardoKrausME/moodle-plugin-validate@b8c8504b83785f0b4d06242166189b5e523f0690 # master snapshot
       with:
         plugin: ./plugin
 
@@ -108,7 +112,7 @@ jobs:
 
     - name: Upload Behat Faildump
       if: ${{ failure() && steps.behat.outcome == 'failure' }}
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:
         name: Behat Faildump (${{ matrix.database }}, PHP ${{ matrix.config.php }}, ${{ matrix.config.moodle }})
         path: ${{ github.workspace }}/moodledata/behat_dump
@@ -118,3 +122,32 @@ jobs:
     - name: Mark cancelled jobs as failed.
       if: ${{ cancelled() }}
       run: exit 1
+
+  release-package:
+    runs-on: ubuntu-22.04
+    steps:
+    - name: Check out repository code
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      with:
+        persist-credentials: false
+
+    - name: Check workflow Action references
+      run: |
+        ruby -ryaml -e '
+          errors = []
+          Dir.glob(".github/workflows/*.{yml,yaml}").sort.each do |path|
+            workflow = YAML.safe_load(File.read(path), aliases: true)
+            workflow.fetch("jobs", {}).each do |job_id, job|
+              refs = [job["uses"]] + Array(job["steps"]).map { |step| step["uses"] }
+              refs.compact.each do |ref|
+                next if ref.start_with?("./")
+                next if ref.match?(/\A[^@]+@[0-9a-f]{40}\z/i)
+                errors << "#{path}: #{job_id}: unpinned reference #{ref}"
+              end
+            end
+          end
+          abort errors.join("\n") unless errors.empty?
+        '
+
+    - name: Validate release ZIP without publishing
+      run: bash .github/scripts/build-release.sh
