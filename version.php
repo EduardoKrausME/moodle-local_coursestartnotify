@@ -24,8 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die;
 
-$plugin->version = 2026120700;
-$plugin->release = '1.1.1';
+$plugin->version = 2026120701;
+$plugin->release = '1.1.2';
 $plugin->component = 'local_coursestartnotify';
 $plugin->requires = 2022112800;
 $plugin->maturity = MATURITY_STABLE;
