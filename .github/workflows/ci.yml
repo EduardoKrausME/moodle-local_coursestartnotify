@@ -85,7 +85,7 @@ jobs:
       run: moodle-plugin-ci phpmd
 
     - name: Validate Moodle plugin
-      uses: EduardoKrausME/moodle-plugin-validate@b8c8504b83785f0b4d06242166189b5e523f0690 # master snapshot
+      uses: EduardoKrausME/moodle-plugin-validate@1f7effefa3ff2140493d575b180a6251da5ad5a5 # master snapshot
       with:
         plugin: ./plugin
 
